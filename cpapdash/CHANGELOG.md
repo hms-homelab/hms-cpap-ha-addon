@@ -1,5 +1,80 @@
 # Changelog
 
+## 7.3.4
+
+### Added
+- **The session page's detail chart zooms to a drag (#145).** A mouse drag
+  across the chart zooms to that part, as OSCAR's charts do, with a blue box
+  while dragging; Shift and drag pans. Touch is unchanged (one finger pans,
+  two pinch). Thanks [rccoleman](https://github.com/rccoleman).
+- **The detail chart lists the night's figures (#140).** One line with the
+  night's min, median, 95% and 99.5% under the chart, and a second line for
+  the part in view once zoomed. They are taken from the values the chart
+  draws, so they will not match OSCAR's full-resolution figures exactly; the
+  ⓘ note says so. Flow has no line. Thanks
+  [rccoleman](https://github.com/rccoleman).
+
+### Fixed
+- **An O2Ring over a Mule: one request at a time, and a failed download no
+  longer breaks every later one (#135).** In `http` mode the collect
+  endpoint's download and the regular live poll shared one connection to the
+  Mule; a poll during a long download broke it, and every later request
+  failed with `Failed initialization` until a restart. Requests now take
+  turns, a failed request starts over on a fresh connection, collects run
+  one at a time, and `POST /api/oximetry/collect` answers `502` with
+  `ring_unreachable` or `download_failed` instead of `no_new_files` when the
+  ring cannot be read. Direct Bluetooth was not affected. Reported by
+  [szabolcs-kun](https://github.com/szabolcs-kun), fixed with
+  [rccoleman](https://github.com/rccoleman) (#139).
+- **force_complete closes a night that started after midnight (#136).** The
+  night was closed under the date the session started instead of the card
+  folder it is stored in, so it stayed `live`; the MQTT `force_complete`
+  command did not close the night at all. Both close it under its card
+  folder now, and the close holds through a reparse and a restart. Reported
+  by [szabolcs-kun](https://github.com/szabolcs-kun).
+- **Stream stamps that run a little early no longer cost a sample (#138).**
+  An AirSense 11 stamps each second a few ms short of its samples; over an
+  hour the sample grid got ahead of the stamps and a real sample was taken
+  for a repeat and dropped, one to four times a night. A block's samples are
+  skipped only when it repeats time already covered. Thanks
+  [rccoleman](https://github.com/rccoleman).
+- **AirSense 11 pairing failures now include the machine's own error code
+  (#144).** "machine refused the code" now says which refusal, for example
+  `(-11005 VerificationFailure)`.
+
+## 7.3.3
+
+### Added
+- **An O2Ring-S whose clock has drifted is set to the current time (#129).**
+  When a session opens and the ring's clock is more than 60 s from the time
+  now on the Ring clock setting (Devices page), the ring is set to the time
+  now. With "Same as this computer" or a fixed offset, a difference over 14
+  minutes is left alone, since it may be a ring on another time zone; it is
+  logged and shown on the ring's card on the Devices page with the advice to
+  set a time zone. The ring is not changed while it is recording. On by
+  default, as "Correct the ring's clock" in Settings (`o2ring.set_clock`),
+  for direct Bluetooth. Thanks [rccoleman](https://github.com/rccoleman).
+- **A Luna or a Sefam card in a Toshiba FlashAir (#134).** A FlashAir with a
+  BMC / React Health Luna or a Sefam S.Box card is now read through a copy of
+  the card, as over an ez Share, instead of looking for a ResMed DATALOG that
+  is not there. Settings and the setup wizard ask what machine wrote the
+  card. A Luna's growing file is appended over a FlashAir instead of fetched
+  whole every burst. On a Sleep Bridge Lite, a folder holding a Sefam card is
+  read as Sefam. These paths are not tested on a real machine yet.
+
+### Fixed
+- **Strict stream gaps: the threshold follows the sample interval (#131,
+  follow-up to #125).** The strict split is now three quarters of the
+  block's own sample interval, the same slack the sample placement uses, so
+  a block exactly that late stays in the same file. Delays that each stay
+  within it but add up past it now split the segment instead of filling a
+  zero, also after a restart. Thanks [rccoleman](https://github.com/rccoleman).
+- **A segment under a second writes no empty BRP (#132).** A BRP holds whole
+  one-second records, so a piece of stream under a second wrote a 0-byte
+  `_BRP.edf` and told the CpapDash uploader about it. Nothing is written or
+  noted for it now; its PLD is still written. Thanks
+  [rccoleman](https://github.com/rccoleman).
+
 ## 7.3.2
 
 ### Fixed
