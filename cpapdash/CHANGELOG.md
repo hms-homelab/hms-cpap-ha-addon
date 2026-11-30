@@ -1,5 +1,94 @@
 # Changelog
 
+## 7.4.1
+
+### Fixed
+- **A Devices card's buttons line up at every width (#152).** The
+  destructive buttons (Forget the pairing and the like) get their own line after
+  the everyday ones instead of sitting alone at the right of a second line,
+  every button is the same width, a phone-width card puts two to a line
+  without wrapping a label, and the destructive buttons have the same border
+  and weight as the rest, still in red. Thanks
+  [rccoleman](https://github.com/rccoleman).
+- **`./hms_cpap` runs straight out of `hms-cpap-macos-arm64.zip`.** The
+  zip stored the binary without its executable bit, so the README's "unzip,
+  run" met "permission denied" until a `chmod +x`. The Raspberry Pi zip's
+  `apply-update.sh` gets its executable bit back too.
+
+## 7.4.0
+
+### Added
+- **`/health/details` says how every part of the install is, and each device
+  it reads.** It lists the database (and its engine), the data folder's
+  storage (free space), memory (resident size, and the limit when a container
+  sets one), MQTT, the CpapDash stream, the source (what feeds it: kind,
+  transport, format, the Sleep Bridge, Mule & Miner or Bluetooth reader behind
+  it, and the machine's model and serial), the newest night here, and each
+  device (Sleep Bridge, Mule & Miner, ez Share or FlashAir card, O2 Ring,
+  AirSense 11 or DreamStation 2 over Bluetooth, Garmin) with whether it is
+  present, since when, and its firmware. Each part is `ok`, `degraded`,
+  `fail`, `off` or `unknown`, with a reason from a fixed list when it is not
+  ok. Only what stops a night being stored can fail: the database not
+  answering, the data folder not writable, or under 200 MB free. Under 2 GB or
+  5% free, memory over 85% of a known limit, MQTT not connected, a card not
+  answering or an always-on device away are degraded. It answers 200 when all
+  is ok and 503 otherwise, so a monitor such as Uptime Kuma can raise on it.
+  Tokens, passwords, file paths, addresses, host names and names you typed
+  never appear in it.
+- **CpapDash sees the install's health.** With "Send my nights to CpapDash"
+  on, the stream carries the same health (by status only, no free space or
+  memory figures) when it connects and once on each change, never on a
+  timer. With the switch off, nothing of it goes. The switch's hint says so,
+  in all five languages.
+- **An AirSense 11's live figures in Home Assistant while it streams therapy
+  (#147).** With "Send live figures to Home Assistant during therapy" on (in
+  the AirSense 11's Bluetooth settings, needs MQTT), the leak, mask pressure,
+  therapy and expiratory pressure, respiratory rate, tidal volume, minute
+  ventilation, snore, flow limitation, and SpO2 and heart rate when the
+  machine's oximeter sends them, appear as 11 sensors of the hms-cpap device
+  on `cpap/<device_id>/realtime/as11/<name>`. A figure goes out at most every
+  10 seconds and only when it moved, and never retained, so a Home Assistant
+  restart does not replay a stale value into automations. The sensors read
+  unavailable when therapy ends or when hms-cpap stops (through the broker's
+  will on `cpap/<device_id>/status`). They are announced under the device id,
+  so a device id change clears them, and again whenever Home Assistant comes
+  online, like every other hms-cpap entity. Switching the option off removes
+  them. Thanks [rccoleman](https://github.com/rccoleman).
+- **The Dashboard shows an AirSense 11's live figures while it streams
+  (#151).** A card of the same figures, from a new `GET /api/as11/live`,
+  asked for every 2 seconds while the machine streams therapy and every 15
+  seconds while it waits. It shows whenever the AirSense 11 is set up over
+  this computer's Bluetooth, with or without the Home Assistant option. A
+  figure that has not moved for 10 seconds is greyed out and says how long.
+  The card also turns stale while its requests fail, not only on a reply
+  that says so, and a request that fails while the machine streamed is
+  tried again in 2 seconds. Thanks [rccoleman](https://github.com/rccoleman).
+
+### Changed
+- **`/health` keeps its shape and is still 200 whenever hms-cpap answers.**
+  Its `status` now comes from the same health (`ok`, `degraded` or `fail`),
+  and it gains `components` (each part's status), `started_at` and
+  `uptime_s`. The updaters, the tray, the Home Assistant add-on's watchdog and
+  the Docker health check read it as before. Neither route asks the database:
+  both answer from memory, so a slow or stopped database no longer holds them
+  up.
+
+### Fixed
+- **The 32-bit Raspberry Pi build says it is `linux-armhf`**, where it said
+  `linux-x64`.
+- **`hms-cpap-macos-arm64.zip` starts on a Mac without Homebrew.** The zip
+  held the bare build, which loads jsoncpp, OpenSSL, libpq, mysql-client and
+  a dozen more from Homebrew, so "unzip, run" stopped with "Library not
+  loaded" on a Mac without them. Those libraries now ride in `lib/` beside
+  `hms_cpap`, and the build fails if anything still loads from outside the
+  folder. `HmsCpap.dmg` is unchanged and is still the download for most
+  people.
+- **The setup wizard's welcome says "your CPAP machine"**, not "your ResMed
+  device", in all five languages: hms-cpap reads more than ResMed.
+- **The README's install steps match the app.** The setup wizard has five
+  steps, not four, and an AirSense 11 is paired from the Devices page, not
+  from Settings.
+
 ## 7.3.5
 
 ### Added
