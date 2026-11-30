@@ -1,5 +1,16 @@
 # Changelog
 
+## 7.4.2
+
+### Fixed
+- **Equipment and cleaning tasks added on the CpapDash website come down to
+  hms-cpap.** The cloud sync skipped every profile, item and cleaning task
+  that came back without a client_uuid, which is how a row made on the
+  website arrived, so it never showed here. Such a row is now matched by its CpapDash id, kept under a uuid
+  this install gives it, and that uuid goes back to CpapDash with the id on the
+  next push. When CpapDash sends its own uuid for a row bound to the same id,
+  the local row takes it, without counting as an edit.
+
 ## 7.4.1
 
 ### Fixed
