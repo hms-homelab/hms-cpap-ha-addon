@@ -2,7 +2,9 @@
 
 Add this repository to Home Assistant to install CpapDash as an app:
 
-**Settings → Apps → ⋮ → Repositories**, then add
+[![Add this repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fhms-homelab%2Fhms-cpap-ha-addon)
+
+Or by hand: **Settings → Apps → ⋮ → Repositories**, then add
 
 ```
 https://github.com/hms-homelab/hms-cpap-ha-addon
@@ -18,10 +20,11 @@ sensors, with no cloud account anywhere in the path.
 
 Supported architectures: `amd64`, `aarch64`.
 
-## Why this is not on HACS
+## Why this is not in the Marketplace
 
-HACS distributes integrations, Lovelace cards and themes. It does not host
-add-ons. A repository URL added under Settings → Apps is the only way an add-on
+The Home Assistant Marketplace (HACS, built into Home Assistant since 2026.11)
+distributes integrations, dashboard cards, themes and templates. It does not
+host apps. A repository URL added under Settings → Apps is the only way an app
 reaches a Home Assistant install, which is what this repository is for.
 
 CpapDash needs no custom integration: it publishes MQTT discovery, so Home
