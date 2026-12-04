@@ -7,7 +7,7 @@ This repository is the Home Assistant add-on that runs [hms-cpap](https://github
 1. **Work in a fork.** Only maintainers can create branches in this repository. Fork it, work on a branch of your fork, and open the pull request against `main`.
 2. **Sign your commits.** `main` accepts signed commits only (GPG, SSH or S/MIME). See GitHub's guide to [signing commits](https://docs.github.com/authentication/managing-commit-signature-verification/signing-commits).
 3. **One approving review.** A maintainer reviews and merges. Force pushes and branch deletion on `main` are blocked.
-4. **The `tests` check green.** It runs `tests/run_sh_test.sh`, every case of `run.sh`. A pull request from a fork runs CI once a maintainer approves the run.
+4. **The `tests` check green.** It runs `tests/run_sh_test.sh`, every case of `run.sh`, and every one must pass. This is the add-on's coverage rule: `run.sh` is a POSIX shell script, which line-coverage tools cannot measure reliably, so a change to it comes with the cases that exercise it. A pull request from a fork runs CI once a maintainer approves the run.
 5. **Leave the version alone.** `version` in `cpapdash/config.yaml` and the image tag in `cpapdash/Dockerfile` follow the hms-cpap release; the `track-cpapdash` workflow moves them when hms-cpap releases.
 6. **No private data.** Never commit real sleep data, health information, serial numbers, names, IP addresses, passwords or tokens, in code, tests, logs or screenshots.
 
