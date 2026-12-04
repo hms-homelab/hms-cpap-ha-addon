@@ -1,0 +1,19 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # run.sh's cases (data directory, fallback, catch-up, moves), without Home
+  # Assistant. Required for merging (CONTRIBUTING.md).
+  run-sh:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools the tests use
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends jq perl
+      - name: run.sh tests
+        run: sh tests/run_sh_test.sh
