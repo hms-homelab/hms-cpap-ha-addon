@@ -176,19 +176,26 @@ jobs:
           # API (createCommitOnBranch) is signed by GitHub, which `git push`
           # from here could never be. expectedHeadOid makes it refuse if main
           # moved since the checkout, instead of overwriting what landed.
+          #
+          # Contents go through files, never arguments: the CHANGELOG's base64
+          # passed 128 KB, Linux's limit for one argument, at 7.8.0, and jq
+          # failed for it alone. pipefail makes that stop the job instead of
+          # committing the other files without it.
+          set -o pipefail
           HEAD_OID=$(git rev-parse HEAD)
-          ADDITIONS=$(for f in $(git diff --cached --name-only); do
-            jq -n --arg p "$f" --arg c "$(base64 -w0 "$f")" '{path: $p, contents: $c}'
-          done | jq -s .)
+          for f in $(git diff --cached --name-only); do
+            base64 -w0 "$f" > "$RUNNER_TEMP/contents.b64"
+            jq -n --arg p "$f" --rawfile c "$RUNNER_TEMP/contents.b64" '{path: $p, contents: $c}'
+          done | jq -s . > "$RUNNER_TEMP/additions.json"
           jq -n \
             --arg repo "$GITHUB_REPOSITORY" \
             --arg oid "$HEAD_OID" \
             --arg headline "Track CpapDash ${LATEST}" \
             --arg body "Both values move together: the Dockerfile tag decides which image is built, and the config.yaml version is what makes the Supervisor offer the update. The image was confirmed present on ghcr before pointing at it. The CHANGELOG carries CpapDash's own entries for every release in between." \
-            --argjson additions "$ADDITIONS" \
+            --slurpfile additions "$RUNNER_TEMP/additions.json" \
             '{query: "mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid url } } }",
               variables: {input: {branch: {repositoryNameWithOwner: $repo, branchName: "main"},
                                   expectedHeadOid: $oid,
                                   message: {headline: $headline, body: $body},
-                                  fileChanges: {additions: $additions}}}}' > "$RUNNER_TEMP/commit.json"
+                                  fileChanges: {additions: $additions[0]}}}}' > "$RUNNER_TEMP/commit.json"
           gh api graphql --input "$RUNNER_TEMP/commit.json" --jq '.data.createCommitOnBranch.commit.url'
