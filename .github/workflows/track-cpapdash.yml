@@ -23,7 +23,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   track:
@@ -31,9 +31,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # main takes changes only through a reviewed PR, as signed commits.
+      # hms-homelab-bot, an org GitHub App installed on this repository alone
+      # with Contents read/write, is the one actor the main ruleset lets past
+      # the PR rule. Its token lives for an hour and is minted per run, so no
+      # personal token is stored anywhere (see the comment at the top).
+      - name: A token for hms-homelab-bot
+        id: bot
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ vars.HMS_BOT_APP_ID }}
+          private-key: ${{ secrets.HMS_BOT_PRIVATE_KEY }}
+
       - name: Point the add-on at the newest CpapDash release
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.bot.outputs.token }}
         run: |
           set -euo pipefail
           CFG=cpapdash/config.yaml
@@ -148,20 +160,35 @@ jobs:
           grep -q "hms-cpap:${LATEST}$" "$DOCKERFILE" || { echo "Dockerfile FROM not updated"; exit 1; }
           grep -q "^version: \"${LATEST}\"" "$CFG"    || { echo "config.yaml version not updated"; exit 1; }
 
-          git config user.name  "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add "$DOCKERFILE" "$CFG" "$CL"
 
-          # Belt and braces under `set -e`: git commit exits 1 on an empty index,
-          # which would fail the job for the entirely normal case of there being
-          # nothing to do. The check above should already have exited, but this
-          # one cannot be fooled by a parse that silently returned nothing.
+          # Belt and braces under `set -e`: an empty change would fail the job
+          # for the entirely normal case of there being nothing to do. The check
+          # above should already have exited, but this one cannot be fooled by a
+          # parse that silently returned nothing.
           if git diff --cached --quiet; then
             echo "Nothing staged; already up to date."
             exit 0
           fi
 
-          git commit \
-            -m "Track CpapDash ${LATEST}" \
-            -m "Both values move together: the Dockerfile tag decides which image is built, and the config.yaml version is what makes the Supervisor offer the update. The image was confirmed present on ghcr before pointing at it. The CHANGELOG carries CpapDash's own entries for every release in between."
-          git push
+          # main takes only signed commits, through a reviewed PR; this bot is
+          # the one actor allowed past the PR rule. A commit made through the
+          # API (createCommitOnBranch) is signed by GitHub, which `git push`
+          # from here could never be. expectedHeadOid makes it refuse if main
+          # moved since the checkout, instead of overwriting what landed.
+          HEAD_OID=$(git rev-parse HEAD)
+          ADDITIONS=$(for f in $(git diff --cached --name-only); do
+            jq -n --arg p "$f" --arg c "$(base64 -w0 "$f")" '{path: $p, contents: $c}'
+          done | jq -s .)
+          jq -n \
+            --arg repo "$GITHUB_REPOSITORY" \
+            --arg oid "$HEAD_OID" \
+            --arg headline "Track CpapDash ${LATEST}" \
+            --arg body "Both values move together: the Dockerfile tag decides which image is built, and the config.yaml version is what makes the Supervisor offer the update. The image was confirmed present on ghcr before pointing at it. The CHANGELOG carries CpapDash's own entries for every release in between." \
+            --argjson additions "$ADDITIONS" \
+            '{query: "mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid url } } }",
+              variables: {input: {branch: {repositoryNameWithOwner: $repo, branchName: "main"},
+                                  expectedHeadOid: $oid,
+                                  message: {headline: $headline, body: $body},
+                                  fileChanges: {additions: $additions}}}}' > "$RUNNER_TEMP/commit.json"
+          gh api graphql --input "$RUNNER_TEMP/commit.json" --jq '.data.createCommitOnBranch.commit.url'
