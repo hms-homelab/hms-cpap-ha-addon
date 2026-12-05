@@ -1,5 +1,20 @@
 # Changelog
 
+## 7.8.2
+
+### Fixed
+- **A night folder holding only a CSL and an EVE now settles** (#172). With
+  no BRP, PLD or oximetry file it gives no session, so nothing fetched its
+  files and every burst imported it again from its stored listing ("importing
+  N folder(s) from their stored listing" never went down). Once its night is
+  over, its CSL and EVE are fetched with the folder's other files, the
+  folder is archived and it leaves the import. Seen on an ez Share; a card
+  read in place was not affected.
+
+### Changed
+- README: an "Add to Home Assistant" button for the add-on repository, and
+  the CpapDash integration in the Home Assistant feature line.
+
 ## 7.8.1
 
 ### Fixed
