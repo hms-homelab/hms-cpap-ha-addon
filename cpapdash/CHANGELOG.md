@@ -1,5 +1,74 @@
 # Changelog
 
+## 8.0.0
+
+### Added
+- **A Resvent iBreeze card is read.** A new format, "Resvent iBreeze", for a
+  card in a folder and for an uploaded card (a zip of the card): flow and
+  pressure at 25 Hz, the machine's own pressure, leak, respiratory rate,
+  tidal volume, minute ventilation, Ti and I:E per minute, SpO2 and pulse
+  with an oximeter, the obstructive apneas the machine marks, its name and
+  serial, and its settings (CPAP or APAP, pressures, ramp, humidifier, heated
+  tube). The machine writes a session only when it ends, so a night appears
+  after the mask comes off and nothing is live; a day folder is read again
+  only when a file in it changed. A Sleep Bridge's folder holding an iBreeze
+  card is recognised by its files. Measured on one iBreeze 20A, on short
+  sessions in CPAP and APAP: a full night and the bi-level modes have not been
+  through it (docs/REFERENCE.md, "Resvent iBreeze").
+
+### Fixed
+- **A Sleep Bridge no longer writes a `therapy.pdat` made of two versions of
+  the file (#180).** A Löwenstein prisma 20A writes a whole new `therapy.pdat`
+  and renames it over the old one. Where the new copy landed on sectors a card
+  read held for the old copy, and the bridge had not captured the new ones, the
+  rebuild filled them with the old copy's bytes and wrote the file as
+  complete: a zip with no index. A card read's sector now counts only for the
+  file it belonged to when the card was read, so such a file is held, and
+  listed as held, until its own sectors arrive (Sleep Bridge component 0.5.1).
+  Still open: the bridge records only the start of each long write a prisma
+  20A makes, so its `therapy.pdat` stays held and its nights come in from a
+  card read (`.cpapcard`) taken after the night, not live.
+- **A `therapy.pdat` that will not open no longer empties the nights already
+  read (#180).** A Löwenstein container that arrived torn was extracted over
+  the working copy, so one bad file left nothing to read, and the same line
+  was logged on every burst. It is now extracted beside the working copy and
+  swapped in only once it opened; a container that will not open leaves the
+  last good one in use and is not tried again until it changes. The log gives
+  the reason (`cannot open ZIP: ... (failed finding central directory)`), and
+  an entry that fails its check is left out while the rest is read.
+- **An old folder that listed empty is not imported again on every burst
+  (#179).** A folder in the card's index with no files in it is never done
+  and is not listed again, so every burst logged `importing N folder(s) from
+  their stored listing` for it, forever. A stored listing with no files is no
+  longer imported; the folder is still listed again when there is a reason to.
+
+## 7.8.4
+
+### Fixed
+- **ML Training's models are kept in the data folder.** With no Model
+  directory set they went to `$HOME/.hms-cpap/models` whatever
+  `HMS_CPAP_DATA_DIR` said, so the Docker image (data in `/config`) trained
+  into the container's own layer and lost every model on a recreate or an
+  update. They now go to `models` in the data folder; a Model directory set in
+  Settings still wins.
+- **Changing ML Training in Settings asks for a restart.** The training
+  service is built once, at start, so switching it on had no effect until
+  then and Train answered "Failed to start training" with no reason. Saving
+  any ML Training setting now raises Restart now, as the other start-only
+  settings do.
+- **A Sleep Bridge card read uploaded before 7.7.0 is used again.** 7.7.0
+  started recording where a card read falls in the bridge's stream, and set
+  aside any read kept without that ("not used, re-upload the card read"), so
+  updating from 7.6 or older left the rebuild without the card it was using.
+  Such a read now applies first, ahead of the whole stream, as it did before.
+- **No MQTT publish is dropped with "No more messages can be buffered".**
+  The MQTT client buffered at most 100 publishes not yet written to the
+  broker, even while connected, and refused the rest (`MQTT error [-12]`).
+  The connect burst (Home Assistant discovery, the cleared live figures and
+  the rest) is more than that, on every reconnect and Home Assistant restart,
+  so some entities never got their config or value. hms-shared 1.9.2 raises
+  the buffer to 10,000.
+
 ## 7.8.3
 
 ### Changed
