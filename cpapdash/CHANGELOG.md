@@ -1,5 +1,61 @@
 # Changelog
 
+## 8.2.1
+
+### Changed
+- **One night's summary is written at a time (the local sleep model).** The
+  service's own summary, a one-shot `--local-model-night` and a second
+  service on the same data folder each started their own, all at once. On a
+  Raspberry Pi Zero 2 W one summary takes a minute and two at once took
+  twenty minutes each. Whoever writes a summary now takes a lock in the data
+  folder (`local-model.lock`); the next one waits its turn.
+- **On a 32-bit Raspberry Pi, a card's backlog and a summary take turns.**
+  Both take every core. The older nights still on the card are not started
+  while a summary is being written (they wait for the next cycle), and a
+  summary waits for a cycle that is reading them. Tonight's night is read
+  either way.
+
+### Fixed
+- **An import no longer re-derives every night after each file.** Reading a
+  card's nights (a first read, a backlog after the card was away) re-derived
+  the daily summary of every stored night after each file it saved. On a
+  small computer with a few hundred nights that was most of a minute of
+  database writing per file: the import crawled, and meanwhile the CpapDash
+  stream's record of what it had sent and the local sleep model's summary
+  gave up with "database is locked", the summary lost after it was written.
+  Only the night that changed is re-derived now.
+- **The service comes up at once on a large database (SQLite).** Every start
+  re-derived every night's daily summary before the web pages were served,
+  as one database write. On a Raspberry Pi Zero 2 W with a few hundred nights
+  that took most of a minute or more, with nothing answering and nothing
+  else able to write. It was an upgrade step for installs older than 5.2.4
+  and has not been needed since: every night is worked out as it is read. It
+  no longer runs at start.
+- **A slow database write is waited for (SQLite).** Another part of the
+  service waits up to a minute for a write in progress, where it gave up
+  after five seconds.
+- **A Reparse no longer freezes the web pages (SQLite, #205).** The Reparse
+  shared the web layer's database connection, so every page waited for its
+  writes (a page read took 55 s during a one-night Reparse). It has its own
+  connection now. Reported by @nathanzm.
+- **The session summary in the log shows the machine's start (#200).** The
+  summary a burst prints before publishing read the start back outside the
+  parser's label frame, so it was moved by the host's zone (19:37:53 the day
+  before for a 00:37:53 start on a host at UTC-5). It is now printed in the
+  label frame, as the night's other times are (cpapdash-parser 12.10.1).
+  Thanks to @nathanzm.
+- **SleepHQ export from a local source (a Sleep Bridge's card, a mounted
+  card) finds its files.** With an archive folder set, the export looked
+  only there, where a local source's files never are: every night logged
+  "no files to export" and retried forever. It reads the card's own folder.
+
+### Added
+- **Settings, Database: "Recompute every night's summary".** The step that
+  ran at every start, for whoever wants it (an install upgraded from before
+  5.2.4 whose old nights still show the machine's figures). It runs in the
+  background between two syncs, one night at a time on SQLite, so pages and
+  other writes carry on.
+
 ## 8.2.0
 
 ### Added
