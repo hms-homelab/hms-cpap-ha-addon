@@ -1,5 +1,20 @@
 # Changelog
 
+## 8.3.3
+
+### Fixed
+- **A page from an older build loads again instead of showing only the
+  header.** Each update renames the web UI's script files. A page still
+  running the previous build asked for a file that was gone, and the server
+  answered the missing file with status 200 and a JSON body, which the
+  browser took as the script and refused: the header showed and nothing else
+  worked until a reload. Any browser could hit this on a tab left open
+  across an update; on an iPhone it was frequent, because iOS (Safari, and
+  Chrome there too) reopens a tab it had put to sleep from its own cache.
+  The page itself is no longer stored by the browser (`Cache-Control:
+  no-store`), a missing file is a real 404, and a page whose script still
+  fails to load is loaded again, once.
+
 ## 8.3.2
 
 ### Fixed
