@@ -1,5 +1,20 @@
 # Changelog
 
+## 9.0.1
+
+### Fixed
+- **Apple Health: a German phone's sleep stages are read.** Health Auto
+  Export names each stage in the phone's language, and only the English
+  names were known, so on a German iPhone "Kern", "Tief" and "Wach" were
+  skipped and the night showed REM alone. They now map to core, deep and
+  awake, and "Im Bett" and "Schlafend" to in bed and asleep. Send the nights
+  again from Health Auto Export to fill them in.
+
+### Changed
+- **Docs: the Resvent iBreeze on the Sleep Bridge Lite arrives after the
+  night.** The machine writes nothing to the card during therapy and writes
+  the session once it ends. Shown on a real iBreeze 20A.
+
 ## 9.0.0
 
 ### Added
