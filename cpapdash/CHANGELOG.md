@@ -1,5 +1,23 @@
 # Changelog
 
+## 9.0.2
+
+### Fixed
+- **Pairing an AirSense 11 through a Mule & Miner says how it went.** The
+  Devices page showed only that the command was sent, never the unit's
+  answer, so a pairing that worked looked the same as one that did not. It
+  now says when the machine is waiting for its code, when it paired, when it
+  was cancelled, and why it was refused. The AirSense 11 line names the
+  paired machine by its serial when the unit does not report a name, and a
+  pairing the machine dropped now reads as dropped ("pair it again") instead
+  of "Paired", with any other error the unit reports shown under it.
+
+### Changed
+- **The 32-bit Raspberry Pi build runs on its own.** It has its own workflow,
+  "Raspberry Pi (32-bit)", that can be started by hand from the Actions tab
+  on any branch to get the Pi zip without the rest of the pipeline. Releases
+  build the Pi zip through the same file, unchanged.
+
 ## 9.0.1
 
 ### Fixed
