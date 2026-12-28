@@ -1,5 +1,16 @@
 # Changelog
 
+## 9.2.1
+
+### Fixed
+- **O2Ring-S over direct Bluetooth: the ring's clock is only written to correct
+  it** (#260, thanks @rccoleman). The opening exchange was meant to run once per connection but ran at
+  every poll, and each time it wrote the ring's own clock back, already late by
+  the round trip. The ring lost about 26 s over one night on a real ring. Now
+  the clock is checked on connecting and after a recording is stored, and
+  nothing is written unless it is more than 60 s off and the ring is not
+  recording.
+
 ## 9.2.0
 
 ### Removed
